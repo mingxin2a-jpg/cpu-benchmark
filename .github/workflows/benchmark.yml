@@ -1,0 +1,25 @@
+name: benchmark
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show machine specs
+        run: |
+          echo "=== shard ${{ matrix.shard }} ==="
+          nproc
+          free -h
+          lscpu | grep -E '^(Model name|CPU\(s\))' || true
+          df -h . | tail -1
+      - name: Run benchmark
+        run: python3 benchmark.py
