@@ -1,0 +1,59 @@
+name: task-runner
+
+on:
+  push:
+    paths:
+      - "task/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        run: |
+          COUNT=4
+          if [ -f task/shards.txt ]; then
+            COUNT=$(tr -dc '0-9' < task/shards.txt)
+          fi
+          if [ -z "$COUNT" ] || [ "$COUNT" -lt 1 ]; then COUNT=1; fi
+          if [ "$COUNT" -gt 20 ]; then COUNT=20; fi
+          MATRIX=$(python3 -c "import json,sys; print(json.dumps(list(range(1,int(sys.argv[1])+1))))" "$COUNT")
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
+          echo "Planned $COUNT shard(s): $MATRIX"
+
+  run:
+    needs: setup
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.setup.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run task shard ${{ matrix.shard }} of ${{ needs.setup.outputs.count }}
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ needs.setup.outputs.count }}
+        run: |
+          mkdir -p results
+          python3 task/run.py > "results/shard-${SHARD}.txt" 2>&1 || echo "EXIT_CODE=$?" >> "results/shard-${SHARD}.txt"
+          cat "results/shard-${SHARD}.txt"
+      - name: Commit result back
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/
+          git commit -m "Result shard ${{ matrix.shard }} run ${{ github.run_id }}" || exit 0
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin main && git push origin HEAD:main && break
+            sleep $((RANDOM % 5 + 2))
+          done
