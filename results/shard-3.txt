@@ -1,0 +1,8 @@
+hello from shard 3 of 3
+hostname: runnervmee2he
+platform: Linux-7.0.0-1024-azure-x86_64-with-glibc2.43
+cpu count: 4
+MemTotal:       16366600 kB
+MemAvailable:   15053360 kB
+small compute done in 0.21s
+TASK_OK
