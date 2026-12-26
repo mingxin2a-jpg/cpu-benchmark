@@ -1,20 +1,13 @@
-import hashlib, os, platform, socket, time
-
-shard = os.environ.get("SHARD", "?")
-shards = os.environ.get("SHARDS", "?")
-print(f"hello from shard {shard} of {shards}")
-print(f"hostname: {socket.gethostname()}")
-print(f"platform: {platform.platform()}")
-print(f"cpu count: {os.cpu_count()}")
-try:
-    for line in open("/proc/meminfo"):
-        if line.startswith(("MemTotal", "MemAvailable")):
-            print(line.strip())
-except OSError:
-    pass
-data = b"x" * 65536
-start = time.time()
-for _ in range(5000):
-    hashlib.sha256(data).hexdigest()
-print(f"small compute done in {time.time()-start:.2f}s")
+import subprocess, time, os
+print("=== GitHub Actions (Microsoft) oversell test 2026-12-26 ===", flush=True)
+open("bench.pl","w").write('use strict; use warnings; use Time::HiRes qw(time);\nmy $ITERS = $ARGV[0] // 12_000_000;\nsub work {\n  my $x = 0;\n  for (my $i=1; $i<=$ITERS; $i++) { $x += ($i % 97) * 3 - ($i % 13); $x = $x % 1000000007 if $x > 4000000000; }\n  return $x;\n}\nsub steal {\n  open my $f,\'<\',\'/proc/stat\' or return (0,1); my $l=<$f>; close $f;\n  my @p=split /\\s+/,$l;\n  my $tot=0; $tot+=$_ for @p[1..8];\n  return (($p[8]//0), $tot);\n}\nsub snap {\n  my ($label)=@_;\n  print "-- $label --\\n";\n  for my $p (\'/sys/fs/cgroup/cpu.max\',\'/proc/loadavg\',\'/proc/pressure/cpu\'){\n    if(open my $f,\'<\',$p){ my $l=<$f>; print "$p: $l" } else { print "$p: (none)\\n" }\n  }\n  if(open my $f,\'<\',\'/sys/fs/cgroup/cpu.stat\'){ while(<$f>){ print "cpu.stat $_" if /^(usage_usec|nr_throttled|throttled_usec)/ } }\n}\nsub info {\n  print "hostname: "; system("hostname");\n  if(open my $f,\'<\',\'/proc/cpuinfo\'){ while(<$f>){ if(/^model name/){print; last} } }\n  my $n=0; if(open my $f,\'<\',\'/proc/cpuinfo\'){ while(<$f>){$n++ if /^processor/} } print "visible_threads: $n\\n";\n  if(open my $f,\'<\',\'/proc/meminfo\'){ while(<$f>){ print if /^Mem(Total|Available)/ } }\n  print "perl: $^V iters_per_worker=$ITERS\\n";\n  snap("before");\n}\nsub run {\n  my ($workers,$round)=@_;\n  my ($s0,$t0)=steal(); my $start=time();\n  if($workers==1){ my $r=work(); }\n  else {\n    my @pids;\n    for(1..$workers){ my $pid=fork(); die "fork" unless defined $pid; if($pid==0){ my $r=work(); exit 0 } push @pids,$pid }\n    waitpid($_,0) for @pids;\n  }\n  my $dt=time()-$start; my ($s1,$t1)=steal();\n  my $steal_pct = ($t1>$t0) ? 100*($s1-$s0)/($t1-$t0) : 0;\n  my $thr = $workers*$ITERS/$dt/1e6;\n  printf "workers=%d round=%d time=%.2fs total_throughput=%.2f Miter/s steal=%.1f%%\\n",$workers,$round,$dt,$thr,$steal_pct;\n  return $thr;\n}\ninfo();\nrun(1,1); run(2,1); run(4,1); run(1,2); run(2,2); run(4,2);\nsnap("after");\nprint "BENCH_OK\\n";\n')
+subprocess.run(["perl","bench.pl","12000000"], check=False)
+print("=== sha256sum 300MB file, 1/2/4 parallel ===", flush=True)
+subprocess.run("dd if=/dev/zero of=/tmp/bench300.bin bs=1M count=300 status=none && sha256sum /tmp/bench300.bin >/dev/null", shell=True)
+for w in (1,2,4):
+    t=time.time()
+    procs=[subprocess.Popen(["sha256sum","/tmp/bench300.bin"], stdout=subprocess.DEVNULL) for _ in range(w)]
+    for p in procs: p.wait()
+    dt=time.time()-t
+    print(f"sha workers={w} time={dt:.2f}s total_throughput={w*300/dt:.0f} MB/s", flush=True)
 print("TASK_OK")
