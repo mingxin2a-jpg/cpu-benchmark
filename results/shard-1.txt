@@ -1,33 +1,33 @@
-=== GitHub Actions (Microsoft) oversell test 2026-12-26 ===
+=== GitHub Actions (Microsoft) oversell test 2026-12-26 v3 ===
 hostname: runnervmee2he
-model name	: AMD EPYC 9V45 96-Core Processor
+model name	: AMD EPYC 7763 64-Core Processor
 visible_threads: 4
-MemTotal:       16366600 kB
-MemAvailable:   15035848 kB
+MemTotal:       16366596 kB
+MemAvailable:   15067236 kB
 perl: v5.40.1 iters_per_worker=12000000
 -- before --
 /sys/fs/cgroup/cpu.max: (none)
-/proc/loadavg: 0.27 0.10 0.03 1/259 2118
-/proc/pressure/cpu: some avg10=0.19 avg60=0.69 avg300=0.35 total=1541070
-cpu.stat usage_usec 18058000
+/proc/loadavg: 1.14 0.39 0.14 1/255 2319
+/proc/pressure/cpu: some avg10=0.38 avg60=1.67 avg300=0.61 total=2227196
+cpu.stat usage_usec 29617000
 cpu.stat nr_throttled 0
 cpu.stat throttled_usec 0
-workers=1 round=1 time=0.88s total_throughput=13.58 Miter/s steal=0.0%
-workers=2 round=1 time=0.89s total_throughput=27.00 Miter/s steal=0.0%
-workers=4 round=1 time=1.30s total_throughput=36.85 Miter/s steal=0.0%
-workers=1 round=2 time=0.90s total_throughput=13.35 Miter/s steal=0.0%
-workers=2 round=2 time=0.90s total_throughput=26.78 Miter/s steal=0.0%
-workers=4 round=2 time=1.35s total_throughput=35.56 Miter/s steal=0.0%
+workers=1 round=1 time=1.33s total_throughput=9.02 Miter/s steal=0.0%
+workers=2 round=1 time=1.35s total_throughput=17.78 Miter/s steal=0.0%
+workers=4 round=1 time=2.08s total_throughput=23.08 Miter/s steal=0.0%
+workers=1 round=2 time=1.34s total_throughput=8.96 Miter/s steal=0.0%
+workers=2 round=2 time=1.34s total_throughput=17.91 Miter/s steal=0.0%
+workers=4 round=2 time=2.21s total_throughput=21.72 Miter/s steal=0.0%
 -- after --
 /sys/fs/cgroup/cpu.max: (none)
-/proc/loadavg: 0.70 0.19 0.07 1/259 2130
-/proc/pressure/cpu: some avg10=6.28 avg60=1.87 avg300=0.61 total=2512847
-cpu.stat usage_usec 34161000
+/proc/loadavg: 1.27 0.45 0.16 1/255 2332
+/proc/pressure/cpu: some avg10=7.52 avg60=3.05 avg300=0.94 total=3842777
+cpu.stat usage_usec 54558000
 cpu.stat nr_throttled 0
 cpu.stat throttled_usec 0
 BENCH_OK
 === sha256sum 300MB file, 1/2/4 parallel ===
-sha workers=1 time=0.17s total_throughput=1768 MB/s
-sha workers=2 time=0.17s total_throughput=3515 MB/s
-sha workers=4 time=0.22s total_throughput=5426 MB/s
+sha workers=1 time=0.23s total_throughput=1328 MB/s
+sha workers=2 time=0.23s total_throughput=2642 MB/s
+sha workers=4 time=0.24s total_throughput=4969 MB/s
 TASK_OK
